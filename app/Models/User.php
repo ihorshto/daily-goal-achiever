@@ -60,6 +60,7 @@ class User extends Authenticatable
             'max_checkins_per_day' => $defaults['max_checkins_per_day'],
             'min_gap_minutes' => $defaults['min_gap_minutes'],
             'stickers_enabled' => true,
+            'sticker_frequency' => config('companion.stickers.default_frequency'),
             'emoji_enabled' => true,
         ]);
     }

@@ -83,7 +83,7 @@ final class CommandHandler
         return "Your settings:\n- Timezone: {$s['timezone']}\n- Morning planning: {$s['morning_time']}\n- Evening reflection: {$s['evening_time']}\n- Quiet hours: {$s['quiet_hours']}\n- Max adaptive check-ins/day: {$s['max_checkins_per_day']}\n- Min gap between check-ins: {$s['min_gap_minutes']} min\n- Proactive messages: ".($s['proactive_enabled'] ? 'on' : 'off')
             ."\n- Reply language: {$s['reply_language']}"
             ."\n- Tone: {$s['tone']}"
-            ."\n- Stickers: {$s['stickers']}"
+            ."\n- Stickers: {$s['stickers']} ({$s['sticker_frequency']} frequency)"
             ."\n- Emoji: {$s['emoji']}"
             .($s['paused_until'] ? "\n- Paused until: {$s['paused_until']}" : '')
             ."\n\nChange anything by just telling me, e.g. \"evening check-in at 19:30\".";

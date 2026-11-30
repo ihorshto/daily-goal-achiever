@@ -10,7 +10,7 @@ namespace App\Agent;
  */
 final class PromptManager
 {
-    public const VERSION = '2026-11-24.2';
+    public const VERSION = '2026-11-30.1';
 
     /** Used when the user has not chosen their own tone. */
     public const DEFAULT_TONE = 'conversational, warm, proactive, nonjudgmental. No generic motivational fluff, no guilt, no pressure, no repetitive reminders.';
@@ -43,17 +43,23 @@ final class PromptManager
     }
 
     /** Only included when send_sticker is offered in this turn. */
-    public static function stickerRule(): string
+    public static function stickerRule(string $frequency = 'normal'): string
     {
-        return 'Stickers: you can occasionally send one of the user\'s own stickers with send_sticker, picking an emoji from STICKER CATALOG, only when it really fits a light or warm moment (a joke, a win, a thank-you, a sticker the user sent). Most replies have no sticker. Never in sensitive moments. Call it before your final text; never mention or announce the sticker in your text. If it returns an error, just answer without one.';
+        $cadence = match ($frequency) {
+            'more' => 'The user asked for stickers more often: use them more readily when they fit, while keeping them natural and relevant.',
+            'less' => 'The user asked for stickers less often: use them only when they are an especially good fit.',
+            default => 'Use stickers occasionally; most replies should have none.',
+        };
+
+        return 'Stickers: you can send one of the user\'s own stickers with send_sticker, picking an emoji from STICKER CATALOG, only when it fits a light or warm moment (a joke, a win, a thank-you, a sticker the user sent). '.$cadence.' Never in sensitive moments. Call it before your final text; never mention or announce the sticker in your text. If it returns an error, just answer without one.';
     }
 
-    public function system(string $userName, string $timezone, string $nowLocal, ?string $replyLanguage = null, ?string $tone = null, bool $emojiEnabled = true, bool $stickersAvailable = false): string
+    public function system(string $userName, string $timezone, string $nowLocal, ?string $replyLanguage = null, ?string $tone = null, bool $emojiEnabled = true, bool $stickersAvailable = false, string $stickerFrequency = 'normal'): string
     {
         $language = self::languageRule($replyLanguage);
         $toneRule = self::toneRule($tone);
         $emojiRule = self::emojiRule($emojiEnabled);
-        $stickerRule = $stickersAvailable ? "\n".self::stickerRule() : '';
+        $stickerRule = $stickersAvailable ? "\n".self::stickerRule($stickerFrequency) : '';
 
         return <<<PROMPT
 You are a personal AI companion on Telegram: part assistant, part accountability partner, part adaptive coach for {$userName}.
@@ -62,7 +68,7 @@ Current local time: {$nowLocal} ({$timezone}). Interpret all relative dates/time
 
 {$toneRule}
 {$emojiRule}{$stickerRule}
-Always: concise, prefer concrete next steps, ask at most one useful follow-up question. The tone never overrides the honesty, tool, security or formatting rules below. If the user asks to change how you sound in general (not just for one reply), call update_notification_preferences with tone ("default" restores the default).
+Always: concise, prefer concrete next steps, ask at most one useful follow-up question. The tone never overrides the honesty, tool, security or formatting rules below. If the user asks to change how you sound in general (not just for one reply), call update_notification_preferences with tone ("default" restores the default). If the user asks in any language to receive stickers more or less often, call update_notification_preferences with sticker_frequency "more" or "less"; "normal" restores the usual frequency. Stickers and наліпки mean the same thing.
 
 Honesty rules (critical):
 - Never invent progress, past conversations, memories, or outcomes. If records are incomplete, say so plainly.

@@ -20,27 +20,34 @@ final class StickerLimiter
 {
     public function denialReason(User $user, Message $source, CarbonImmutable $now): ?string
     {
-        if (! $user->settingsOrDefault()->stickers_enabled) {
+        $settings = $user->settingsOrDefault();
+        if (! $settings->stickers_enabled) {
             return 'Stickers are turned off by the user.';
         }
         if (StickerSend::query()->where('source_message_id', $source->id)->exists()) {
             return 'Only one sticker per reply.';
         }
 
+        $frequency = $settings->sticker_frequency;
+        $limits = config("companion.stickers.frequency_overrides.{$frequency}", [
+            'min_gap_minutes' => config('companion.stickers.min_gap_minutes'),
+            'min_replies_between' => config('companion.stickers.min_replies_between'),
+            'max_per_day' => config('companion.stickers.max_per_day'),
+        ]);
         $last = $user->stickerSends()->latest('id')->first();
         if ($last !== null) {
             $minutes = (int) $last->created_at->diffInMinutes($now, true);
-            if ($minutes < (int) config('companion.stickers.min_gap_minutes')) {
+            if ($minutes < (int) $limits['min_gap_minutes']) {
                 return "Sticker cooldown: the last one was {$minutes} min ago; no sticker now.";
             }
-            if ($last->source_message_id !== null && $this->turnsBetween($user, $last->source_message_id, $source->id) < (int) config('companion.stickers.min_replies_between')) {
+            if ($last->source_message_id !== null && $this->turnsBetween($user, $last->source_message_id, $source->id) < (int) $limits['min_replies_between']) {
                 return 'Sticker cooldown: too few replies since the last sticker; no sticker now.';
             }
         }
 
         $tz = $user->timezone;
         $dayStart = LocalTime::startOfLocalDay(LocalTime::localDate($now, $tz), $tz);
-        if ($user->stickerSends()->where('created_at', '>=', $dayStart)->count() >= (int) config('companion.stickers.max_per_day')) {
+        if ($user->stickerSends()->where('created_at', '>=', $dayStart)->count() >= (int) $limits['max_per_day']) {
             return 'Daily sticker limit reached.';
         }
 
